@@ -24,7 +24,7 @@ On anything else they do nothing. **Use only on devices you own.** Not related t
 
 ## ה-APK — כפתור אחד: "הקנה SU לכל האפליקציות"
 
-`DeepPipe-v1.0.0.apk` (ב-Releases; debug-signed):
+`DeepPipe-v1.0.1.apk` (ב-Releases; debug-signed):
 
 1. **בדיקת התאמה** — קרנל (`os.version`) + SELinux (`/sys/fs/selinux/enforce` / `getenforce`).
 2. **הקנה SU לכל האפליקציות** — מריץ את `librunas.so` (ELF סטטי שנארז כ-jniLib ומחולץ ל-`nativeLibraryDir`):
@@ -41,21 +41,41 @@ On anything else they do nothing. **Use only on devices you own.** Not related t
 **אזהרה:** ברגע שה-daemon פועל, **כל אפליקציה** שמתחברת ל-`127.0.0.1:5557` מקבלת root shell.
 זה פתח פתוח בכוונה (זה כל הרעיון) — נקה אחרי הבדיקה: `killall ssrv` או reboot.
 
-**ארכיטקטורה:** arm64-v8a בלבד. ה-APK נבנה debug (חתימת debug; לא release keystore).
+**ארכיטקטורות:** arm64-v8a (מכשירים אמיתיים) + x86_64 (Android-x86 / Bliss ב-VM — לבדיקות).
+ה-APK נבנה debug (חתימת debug; לא release keystore).
+
+## אימות (Verification)
+
+הבינארי `dirtypipe-fullroot-x86_64-static` **נבדק בהצלחה** ב-VM:
+
+| | |
+|---|---|
+| סביבה | QEMU 11.2 (TCG), Alpine Linux 3.14.0 virt, קרנל **`5.10.43-0-virt`** (לא מתוקן) |
+| הרצה ראשית | `/bin/bbsuid` (SUID) → 4 שורות ההדפסה → shell עם `uid=0(root)`; hash ה-SUID לפני/אחרי זהה |
+| בדיקת הסלמה | הורצה מ-`uid=65534(nobody)` → ה-shell יצא `uid=0(root)` (הסלמה אמיתית); hash ה-SUID שוחזר |
+| ניקוי | `/tmp/sh` הוסר |
+
+הבינארי `dirtypipe-fullroot-aarch64-static` (עם payload arm64 שלנו) **טרם נבדק על חומרה** —
+אותו קוד, ארכיטקטורה אחרת. `runas-su` / ה-APK טרם נבדקו על אנדרואיד (נדרש מכשיר/VM עם
+קרנל 5.8–5.16 לא מתוקן + SELinux permissive).
 
 ## HASHS (אמת לפני הרצה!)
 
 ```
+DeepPipe-v1.0.1.apk
+  C03D9D8C2B96E49AFFF683B07B92AB1A2460771C8B68A8EE38D65BC8B7821AF5
 runas-su-aarch64-static
-  492E61FBC2257630B73513D68774901C1FF9B5297575E058322C4AE662D93D5A
+  A6FEC5B882A436605714B91EBB6012993F3CB33FA40A70F21A7BA069381CEDE6
+runas-su-x86_64-static
+  CB02B73E8AC298AFFAC0AFC050A0D7B48258B0CE9D859F715E16841E0357F9D5
+ssrv-aarch64-static
+  2A8088C2E33DC10E93739ED82E4DCD2FE582C7A6A7037BBED3281CB68E577B97
+ssrv-x86_64-static
+  0645515B85504DF130E483D2599E2B5746B28B47A1479C301385E6EC2FC49523
 dirtypipe-fullroot-aarch64-static
   C18D1DC160A4D9576E3C268C4AA9446140D7509CAF6A2EB16F806E75ABFD4F41
 dirtypipe-fullroot-x86_64-static
   1AB32882032389B9DAECF9A9A6132773ED2DF146B9F6A1C78D3C7ADE040F378D
-ssrv-aarch64-static
-  490F23143D7E4D8BC98C98C7D2BD5C6F1E8659DB98F3AAE3369165BF98CCCA6B
-DeepPipe-v1.0.0.apk
-  BE1488F5F2625CE466C48DBE98B0D1B8411C0F672DB6FC9BDF8688CB68B237E6
 ```
 
 ## שימוש

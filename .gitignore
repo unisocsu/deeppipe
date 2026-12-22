@@ -4,15 +4,15 @@ app/app/build/
 app/.gradle/
 app/local.properties
 app/app/src/main/jniLibs/
-runas-su/stub
-runas-su/outer
-runas-su/stub_bytes.h
-runas-su/ssrv_bytes.h
 payload/
 *.apk
 *.so
 *.dex
+# generated headers / stubs
+runas-su/gen-*/
+runas-su/stub
+runas-su/stub-*
 # built binaries (Releases only)
-runas-su-aarch64-static
-ssrv-aarch64-static
+runas-su-*-static
+ssrv-*-static
 dirtypipe-fullroot-*-static
