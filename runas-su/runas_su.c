@@ -81,7 +81,7 @@ static int dp_write_at(const char *filename, loff_t offset,
 }
 
 /* ---- stage mode -------------------------------------------------------- */
-static int stage(const char *suid_path, int port) {
+static int stage(const char *suid_path, int port, const char *server_path) {
     char portstr[16];
     snprintf(portstr, sizeof(portstr), "%d", port);
 
@@ -98,11 +98,11 @@ static int stage(const char *suid_path, int port) {
     close(fd);
 
     /* 2. stage the root server */
-    fd = open(SERVER_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0755);
+    fd = open(server_path, O_WRONLY | O_CREAT | O_TRUNC, 0755);
     if (fd < 0) { perror("ssrv open"); return 1; }
     ssize_t w = write(fd, ssrv_bytes, sizeof(ssrv_bytes));
     close(fd);
-    chmod(SERVER_PATH, 0755);
+    chmod(server_path, 0755);
     if (w != (ssize_t)sizeof(ssrv_bytes)) { fprintf(stderr, "ssrv write failed\n"); return 1; }
 
     /* 3. inject the stub into run-as */
@@ -114,7 +114,7 @@ static int stage(const char *suid_path, int port) {
     pid_t pid = fork();
     if (pid < 0) return 1;
     if (pid == 0) {
-        char *av[] = {(char *)suid_path, portstr, NULL};
+        char *av[] = {(char *)suid_path, portstr, (char *)server_path, NULL};
         char *ep[] = {NULL};
         execve(suid_path, av, ep);
         _exit(127);
@@ -184,5 +184,6 @@ int main(int argc, char **argv) {
     }
     int port = argc > 2 ? atoi(argv[2]) : DEFAULT_PORT;
     if (port <= 0 || port > 65535) port = DEFAULT_PORT;
-    return stage(argv[1], port);
+    const char *srv = argc > 3 ? argv[3] : SERVER_PATH;
+    return stage(argv[1], port, srv);
 }

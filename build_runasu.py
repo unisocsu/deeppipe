@@ -56,4 +56,11 @@ out = WD / "runas-su-aarch64-static"
 b = out.read_bytes()
 assert b[0:4] == b"\x7fELF" and b[4] == 2 and b[18] == 0xb7
 print("runas-su size:", len(b))
+
+# 4) the APK's native payload: same static ELF, shipped as jniLib so that
+#    Android extracts it into nativeLibraryDir where the app can execute it.
+jni = WD / "app" / "app" / "src" / "main" / "jniLibs" / "arm64-v8a"
+jni.mkdir(parents=True, exist_ok=True)
+(jni / "librunas.so").write_bytes(b)
+print("app jniLib:", jni / "librunas.so")
 print("OK")
