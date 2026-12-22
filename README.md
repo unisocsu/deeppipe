@@ -24,7 +24,7 @@ On anything else they do nothing. **Use only on devices you own.** Not related t
 
 ## ה-APK — כפתור אחד: "הקנה SU לכל האפליקציות"
 
-`DeepPipe-v1.0.1.apk` (ב-Releases; debug-signed):
+`DeepPipe-v1.0.2.apk` (ב-Releases; debug-signed):
 
 1. **בדיקת התאמה** — קרנל (`os.version`) + SELinux (`/sys/fs/selinux/enforce` / `getenforce`).
 2. **הקנה SU לכל האפליקציות** — מריץ את `librunas.so` (ELF סטטי שנארז כ-jniLib ומחולץ ל-`nativeLibraryDir`):
@@ -56,22 +56,36 @@ On anything else they do nothing. **Use only on devices you own.** Not related t
 | ניקוי | `/tmp/sh` הוסר |
 
 הבינארי `dirtypipe-fullroot-aarch64-static` (עם payload arm64 שלנו) **טרם נבדק על חומרה** —
-אותו קוד, ארכיטקטורה אחרת. `runas-su` / ה-APK טרם נבדקו על אנדרואיד (נדרש מכשיר/VM עם
-קרנל 5.8–5.16 לא מתוקן + SELinux permissive).
+אותו קוד, ארכיטקטורה אחרת. ה-APK טרם נבדק על אנדרואיד (נדרש מכשיר/VM עם קרנל 5.8–5.16
+לא מתוקן + SELinux permissive).
+
+### בדיקת `runas-su` (Phase 2) — מה נמצא ותוקן ב-v1.0.2
+
+בדיקה קפדנית של השרשרת על Alpine 3.14 (`5.10.43-0-virt`) כ-`nobody` מול `/tmp/suidtest` (SUID)
+הראתה שהמנגנון עובד (stub מוזרק, run-as רץ euid 0, `ssrv` מאזין `127.0.0.1:5557` עם
+`Uid: 65534 0 0 0`, ה-SUID שוחזר זהה), **אבל הלקוח קיבל `nobody`**:
+
+- **באג 1 (אמיתי, תוקן):** `ssrv` לא איפס את ה-uid האמיתי. ה-real uid נשאר של הקורא (אפליקציה/`nobody`)
+  בעוד euid=0, ולכן shell-ים (mksh/BusyBox sh) ומעט applets מזהים `ruid != euid` ומורידים הרשאות.
+  התיקון: `setgroups(0,NULL); setgid(0); setuid(0)` בתחילת `ssrv` → `ruid=euid=suid=0` לכל הילדים.
+- **באג 2 (תוקן):** `runas-su --client` לא יצא כשה-stdin נסגר ב-pipe (רק `POLLIN`, בלי `POLLHUP`).
+  התיקון: `shutdown(fd, SHUT_WR)` ב-EOF של stdin והמשך קריאת פלט עד סגירת החיבור.
+
+**v1.0.2 טרם נבדק** — בדיקת האימות החוזרת (אותה סביבה, strict) ממתינה להרצה.
 
 ## HASHS (אמת לפני הרצה!)
 
 ```
-DeepPipe-v1.0.1.apk
-  C03D9D8C2B96E49AFFF683B07B92AB1A2460771C8B68A8EE38D65BC8B7821AF5
+DeepPipe-v1.0.2.apk
+  96928707312DE440DE99EB3554066CF95F18F818D85B3258280C63AD1BA1F797
 runas-su-aarch64-static
-  A6FEC5B882A436605714B91EBB6012993F3CB33FA40A70F21A7BA069381CEDE6
+  BA579F054F80B5F61FE4923BBD1DF65AA58B0BAA0E59A7D7B02CEC75519F0401
 runas-su-x86_64-static
-  CB02B73E8AC298AFFAC0AFC050A0D7B48258B0CE9D859F715E16841E0357F9D5
+  C5F3110D4CDA39D57700F65629536444E364E39D2CB530BC314AD6752130BB22
 ssrv-aarch64-static
-  2A8088C2E33DC10E93739ED82E4DCD2FE582C7A6A7037BBED3281CB68E577B97
+  BB58ECF98264E5CEAD84DD12DE5D8DA7B84CF1228917A5761D55E5B320D5D3AF
 ssrv-x86_64-static
-  0645515B85504DF130E483D2599E2B5746B28B47A1479C301385E6EC2FC49523
+  766C1CAEAF4E593D028FD20EEBF1F04C4C0444A4F5C67840A9D7A131F9035CB7
 dirtypipe-fullroot-aarch64-static
   C18D1DC160A4D9576E3C268C4AA9446140D7509CAF6A2EB16F806E75ABFD4F41
 dirtypipe-fullroot-x86_64-static

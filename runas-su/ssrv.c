@@ -10,6 +10,7 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <grp.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,6 +45,15 @@ int main(int argc, char **argv) {
     if (argc > 1 && argv[1] && argv[1][0])
         port = atoi(argv[1]);
     if (port <= 0 || port > 65535) port = DEFAULT_PORT;
+
+    /* The stub was exec'd through a setuid-root binary (run-as / SUID test),
+     * so euid is 0 but the REAL uid/gid are still the caller's (e.g. 10123
+     * on Android or nobody=65534).  Shells (mksh, BusyBox sh, bash, dash)
+     * and SUID-aware applets detect ruid != euid and drop privileges back
+     * to nobody.  Promote real/effective/saved IDs to root before forking
+     * any shell so every child starts as a full uid=0 process. */
+    setgroups(0, NULL);
+    if (setgid(0) != 0 || setuid(0) != 0) _exit(6);
 
     daemonize();
 
